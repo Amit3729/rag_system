@@ -1,0 +1,14 @@
+[
+  {
+    "question": "गहुँ बालीमा सिन्दुरे रोग (Rust) लाग्यो भने कुन विषादी प्रयोग गर्ने?",
+    "ground_truth": "गहुँमा सिन्दुरे रोग लागेमा म्यानकोजेब (Mancozeb) वा प्रोपिकोनाजोल (Propiconazole) युक्त विषादी २ देखि ३ मिलिलिटर प्रति लिटर पानीमा मिसाएर छर्नुपर्छ।"
+  },
+  {
+    "question": "What is the best way to control Tomato Fruit Borer organically?",
+    "ground_truth": "Organically, you can use Neem powder, bioliquid fertilizer, Cow urine, plant early seedlings, intercrop with barley or wheat, and use Marigold as a trap crop."
+  },
+  {
+    "question": "काक्रोको पतेरो नियन्त्रण गर्न कुन विषादी प्रयोग गरिन्छ?",
+    "ground_truth": "काक्रोको पतेरो नियन्त्रण गर्न मालाथिअन् वा इस्पिनोस्याड प्रयोग गरिन्छ।"
+  }
+]

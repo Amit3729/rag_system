@@ -1,0 +1,18 @@
+.env
+/data
+/BAAI
+
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+/evaluation
+
+# Editor settings
+.vscode/
+
+# macOS metadata
+._*
+.DS_Store

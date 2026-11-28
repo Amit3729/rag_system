@@ -1,0 +1,112 @@
+# version: "3.9"
+
+# services:
+#   qdrant:
+#     image: qdrant/qdrant:latest
+#     container_name: qdrant
+#     ports:
+#       - "6333:6333"
+#     volumes:
+#       - qdrant_data:/qdrant/storage
+
+#   redis:
+#     image: redis:7
+#     container_name: redis
+#     ports:
+#       - "6379:6379"
+
+# volumes:
+#   qdrant_data:
+
+services:
+  # 1. Vector Database (Knowledge)
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: krishi_qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - krishi_net
+
+  # 2. Caching (Speed)
+  redis:
+    image: redis:7
+    container_name: krishi_redis
+    ports:
+      - "6379:6379"
+    networks:
+      - krishi_net
+
+  # 3. Chat History Database (Memory)
+  # You need this because 'MongoDBChatMessageHistory' is in your code
+  mongo:
+    image: mongo:latest
+    container_name: krishi_mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - krishi_net
+
+  # 4. Fake bank KYC API (demo data only, see app/kyc/demo_bank.py)
+  demo_bank:
+    build: .
+    container_name: krishi_demo_bank
+    command: uvicorn app.kyc.demo_bank:app --host 0.0.0.0 --port 8001
+    ports:
+      - "8001:8001"
+    networks:
+      - krishi_net
+
+  # 5. FastAPI Backend (The Brain)
+  backend:
+    build: .
+    container_name: krishi_backend
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - QDRANT_URL=http://krishi_qdrant:6333
+      - REDIS_URL=redis://krishi_redis:6379/0
+      - MONGO_URI=mongodb://krishi_mongo:27017
+      - KYC_API_BASE=http://krishi_demo_bank:8001
+    depends_on:
+      - qdrant
+      - redis
+      - mongo
+      - demo_bank
+    networks:
+      - krishi_net
+
+  # 6. Streamlit Frontend (The Face)
+  frontend:
+    build: .
+    container_name: krishi_frontend
+    command: streamlit run app_frontend.py --server.port 8501 --server.address 0.0.0.0
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    environment:
+      # Frontend needs to know where Backend is (from browser perspective)
+      - API_BASE_URL=http://backend:8000
+      # The frontend runs the KYC chat itself, so it calls the bank API too
+      - KYC_API_BASE=http://krishi_demo_bank:8001
+    depends_on:
+      - backend
+      - demo_bank
+    networks:
+      - krishi_net
+
+volumes:
+  qdrant_data:
+  mongo_data:
+
+networks:
+  krishi_net:
+    driver: bridge

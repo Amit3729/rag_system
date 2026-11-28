@@ -1,0 +1,24 @@
+[
+  {
+    "user_input":"लिलतपुरको कृषि क्षेत्रमा नेपाल सरकारले गरेका प्रयासहरु के के हुन्?",
+    "reference_contexts":[
+      "नेपाल सरकार\nकृ िष तथा पशुपन््छछी ििकास मन्त्ालय\nकृ िष सूचना तथा प्रििक्षण क े न्दद्र\nहररहरभिन, लिलतपुर\ns[lif tyf kz'kG5L 8fo\/L\n२०८२"
+    ],
+    "reference":"नेपाल सरकारले कृ िष तथा पशुपन््छछी ििकास मन्त्ालय अन्तर्गत कृ िष सूचना तथा प्रििक्षण क े न्दद्र हररहरभिन, लिलतपुर स्थापना गरेको छ।",
+    "persona_name":"Nepali Farmer",
+    "query_style":"PERFECT_GRAMMAR",
+    "query_length":"LONG",
+    "synthesizer_name":"single_hop_specific_query_synthesizer"
+  },
+  {
+    "user_input":"नेपाल सरकारले किसानहरूको लागि कुन कुन योजना गरेको छ?",
+    "reference_contexts":[
+      "३.४  नेपाल सरकार मिन्त्पररषद््वारा िनिावारण गररएको न्यूनतम समथवान\/खररद\nमूल्य सम्िन्िछी िििरण  ..............................................................  7"
+    ],
+    "reference":"नेपाल सरकार मिन्त्पररषद््वारा िनिावारण गररएको न्यूनतम समथवान\/खररद मूल्य सम्िन्िछी िििरण गरेको छ।",
+    "persona_name":"Nepali Farmer",
+    "query_style":"PERFECT_GRAMMAR",
+    "query_length":"MEDIUM",
+    "synthesizer_name":"single_hop_specific_query_synthesizer"
+  }
+]
