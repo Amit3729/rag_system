@@ -36,6 +36,7 @@ def format_bank_menu(banks: dict[str, str]) -> str:
     for bank_id, bank_name in banks.items():
         lines.append(f"{bank_id}. {bank_name}")
     example = next(iter(banks.values()), "the bank name")
+    lines.append("")
     lines.append(f"Reply with the bank number or name, such as {example}.")
     lines.append("Type stop to cancel.")
     return "\n".join(lines)

@@ -25,7 +25,6 @@ torch==2.12.0
 # --- Document loading ---
 docling==2.94.0
 pypdf==6.11.0
-npttf2utf==0.3.7
 pandas==3.0.3
 
 # --- Web fallback ---

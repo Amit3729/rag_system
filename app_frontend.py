@@ -282,6 +282,11 @@ def get_kyc_bank_helpers():
     return get_banks, format_bank_menu, resolve_bank_id, bank_api_unreachable_message
 
 
+def kyc_markdown(text: str) -> str:
+    """KYC replies are plain text with single newlines; make Markdown keep them as line breaks."""
+    return "\n".join(line + "  " if line.strip() else line for line in (text or "").split("\n"))
+
+
 def get_kyc_upload_fields(agent) -> dict:
     if not agent:
         return {}
@@ -1042,6 +1047,9 @@ else:
                 answer = f"❌ KYC frontend error: {e}"
                 used_local_kyc = True
 
+            if used_local_kyc:
+                answer = kyc_markdown(answer)
+
             if answer is None:
                 payload = {"room_id": current_room_id, "message": prompt}
                 try:
@@ -1087,5 +1095,7 @@ else:
             ph.markdown(answer)
 
         st.session_state.messages.append({"role": "assistant", "content": answer})
-        if not used_local_kyc:
-            try_generate_title_after_chat(current_room_id)
+        if used_local_kyc:
+            # Redraw so the KYC Documents section sits below the newest messages.
+            st.rerun()
+        try_generate_title_after_chat(current_room_id)

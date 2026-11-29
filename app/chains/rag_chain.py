@@ -145,11 +145,13 @@ class RAGChain:
         t = re.sub(r"^Output Language:\s*.*\n+", "", t, flags=re.IGNORECASE)
 
         # Remove repeated question echo
-        lines = [ln.strip() for ln in t.splitlines() if ln.strip()]
-        if len(lines) >= 2 and lines[0].endswith("?") and lines[1] == lines[0]:
-            lines = lines[1:]
+        lines = [ln.strip() for ln in t.splitlines()]
+        nonempty = [ln for ln in lines if ln]
+        if len(nonempty) >= 2 and nonempty[0].endswith("?") and nonempty[1] == nonempty[0]:
+            lines.remove(nonempty[0])
 
-        return "\n".join(lines).strip()
+        # Keep single blank lines: Markdown needs them to end a list before a new paragraph.
+        return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
     # -------------------------
     # Deduplication
@@ -698,8 +700,11 @@ class RAGChain:
         final_answer = self._clean_model_output(getattr(resp, "content", str(resp)))
         log(f"answer_chars = {len(final_answer)}")
 
-        sources = list({(d.metadata or {}).get("source", "unknown") for d in docs})
-        # answered_from = "qdrant" if not used_web_search else "qdrant+web"
+        # Show the document name for local files; web docs keep their URL in "source".
+        sources = list({
+            (d.metadata or {}).get("file_name") or (d.metadata or {}).get("source", "unknown")
+            for d in docs
+        })
         answered_from = "qdrant" if not used_web_search else "qdrant+web"
 
 

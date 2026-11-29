@@ -100,7 +100,9 @@ def _docling_ocr(file_path: str) -> List[Document]:
 
     logger.info(f"[Docling-OCR] Loading with Tesseract nep+eng: {file_path}")
 
-    ocr_options = TesseractCliOcrOptions(lang=["nep", "eng"])
+    # Legacy-font PDFs have an unusable text layer (Preeti glyphs stored as ASCII),
+    # so OCR every page instead of letting Docling trust that text layer.
+    ocr_options = TesseractCliOcrOptions(lang=["nep", "eng"], force_full_page_ocr=True)
     pipeline_options = PdfPipelineOptions(
         do_ocr=True,
         ocr_options=ocr_options,
@@ -116,14 +118,6 @@ def _docling_ocr(file_path: str) -> List[Document]:
 
     result = converter.convert(file_path)
     markdown = result.document.export_to_markdown()
-
-    # Preeti post-processing logic safely added here:
-    if "preeti" in file_path.lower() or _has_legacy_nepali_fonts(file_path, 3):
-        try:
-            from npttf2utf import font2utf
-            markdown = font2utf("preeti", markdown)
-        except ImportError:
-            pass
 
     if not markdown.strip():
         logger.warning(f"[Docling-OCR] Empty markdown for {file_path}")

@@ -2,7 +2,9 @@
 
 An AI farming assistant that answers farming questions in **Nepali (Devanagari), Roman Nepali and English**, from agricultural documents with a live-web fallback. It also walks farmers through **bank KYC forms by chat**, and it accepts **voice** questions and answers aloud.
 
-> **[ADD: screenshot or GIF of the Streamlit chat here: a Nepali question, the answer and its sources]**
+![Krishi Sahayogi chat: a Nepali question about drought-tolerant rice varieties for the Terai, answered from the Ministry of Agriculture's Krishi Diary 2082 with the source shown](docs/images/chat-nepali.png)
+
+*Asked in Nepali: "Which drought-tolerant rice varieties can be grown in the Terai?" The answer comes from the OCR'd crop-variety pages of the Krishi Diary 2082, and the source document is listed under it.*
 
 ---
 
@@ -25,6 +27,10 @@ An AI farming assistant that answers farming questions in **Nepali (Devanagari),
 | **Conversational KYC agent** | User picks a bank → the agent fetches that bank's form schema → asks one field at a time (11 field types: text, radio, dropdown, date, multi-select, conditional yes/no with follow-up questions, image, file, land area, GPS, province → district → municipality address). An LLM parses each reply into validated JSON and fuzzy-matches names; it can also run through an **MCP server** (`fastmcp`). The bank side is a **fake demo API** with two made-up banks, so the whole flow runs without real bank credentials |
 | **Voice in, voice out** | `faster-whisper` speech-to-text with language detection → RAG → `edge-tts` speech. Has a one-shot endpoint and a streaming (SSE) endpoint |
 | **Multi-user chat** | JWT auth (bcrypt), chat rooms with generated titles, history in MongoDB, short-term memory in Redis |
+
+<img src="docs/images/kyc-demo.png" alt="KYC demo chat: the bank menu, bilingual questions, English place names matched to the Nepali address list, and the document upload section" width="720">
+
+*KYC against the fake demo bank: pick a bank, answer one bilingual question at a time, and upload documents below the chat. "Bagmati" and "Kathmandu" are typed in English and matched to the Nepali address list.*
 
 ---
 
@@ -67,7 +73,7 @@ flowchart LR
 
 **1. Garbled Nepali text from PDFs.**
 Many government PDFs use legacy fonts, so the extracted text was nonsense, and both embeddings and the reranker failed on it.
-→ The loader samples pages to **detect legacy Nepali fonts**, converts them to Unicode with `npttf2utf`, and falls back to **Docling with OCR** when needed. A `looks_garbled()` check also runs at query time, so any bad chunk that slips through triggers the web fallback instead of becoming the answer.
+→ The loader samples pages to **detect legacy Nepali fonts**. For those PDFs the text layer is unusable, so every page is rendered and read with **Docling + Tesseract OCR (Nepali + English)**, which yields proper Unicode Devanagari. Converting the text layer directly was tried and rejected: these PDFs mix fonts, and the mapping turned numbers into nonsense. A `looks_garbled()` check also runs at query time, so any bad chunk that slips through triggers the web fallback instead of becoming the answer.
 
 **2. Questions in three scripts.**
 A Nepali query and an English document about the same disease don't match well in embedding space.
@@ -100,7 +106,7 @@ Users answer "Kathmandu", "2", or "yes" in either language.
 | Embeddings | Hugging Face sentence embeddings (configurable, normalised, CPU) |
 | Vector DB | Qdrant |
 | Reranker | `BAAI/bge-reranker-v2-m3` cross-encoder (CPU / CUDA / Apple MPS) |
-| Document loading | pypdf, Docling (+ OCR), npttf2utf (legacy Nepali fonts), pandas for CSV |
+| Document loading | pypdf, Docling with Tesseract OCR (legacy Nepali fonts), pandas for CSV |
 | Web fallback | DuckDuckGo (`ddgs`), BeautifulSoup |
 | Memory and storage | Redis (chat memory), MongoDB (users, rooms, messages) |
 | Voice | faster-whisper (STT), edge-tts (TTS), Server-Sent Events |
