@@ -16,3 +16,4 @@ __pycache__/
 # macOS metadata
 ._*
 .DS_Store
+app/evaluation/results.json
