@@ -2,9 +2,9 @@
 
 An AI farming assistant that answers farming questions in **Nepali (Devanagari), Roman Nepali and English**, from agricultural documents with a live-web fallback. It also walks farmers through **bank KYC forms by chat**, and it accepts **voice** questions and answers aloud.
 
-![Krishi Sahayogi chat: a Nepali question about drought-tolerant rice varieties for the Terai, answered from the Ministry of Agriculture's Krishi Diary 2082 with the source shown](docs/images/chat-nepali.png)
+![Krishi Sahayogi chat: a Nepali question about drought-tolerant rice varieties for the Terai, answered from the Krishi Diary 2082 with the source shown](docs/images/chat-nepali.png)
 
-*Asked in Nepali: "Which drought-tolerant rice varieties can be grown in the Terai?" The answer comes from the OCR'd crop-variety pages of the Krishi Diary 2082, and the source document is listed under it.*
+*Asked in Nepali: "Which drought-tolerant rice varieties can be grown in the Terai?" The answer comes from the OCR'd crop-variety pages of the government's Krishi tatha Pashupanchhi Diary 2082 (कृषि तथा पशुपन्छी डायरी), and the source document is listed under it.*
 
 ---
 
@@ -155,7 +155,9 @@ app/
 ├── db/ models/ repositories/ schemas/   # MongoDB layer
 └── main.py
 app_frontend.py     # Streamlit UI
-tests/              # pytest: KYC router, KYC service, KYC API, demo bank, Qdrant
+tests/              # pytest: KYC router, service, API client, address matching, demo bank
+scripts/            # Qdrant maintenance: delete web-scraped points, or all points
+docs/images/        # README screenshots
 ```
 
 ---
@@ -167,24 +169,34 @@ tests/              # pytest: KYC router, KYC service, KYC API, demo bank, Qdran
 ```bash
 git clone https://github.com/Amit3729/rag_system.git
 cd rag_system
-cp .env.example .env        # then fill in GROQ_API_KEY and the model names
+cp .env.example .env        # then set GROQ_API_KEY (and JWT_SECRET_KEY for anything beyond local use)
 docker compose up --build
 ```
 
+The first build takes a while: PyTorch, Docling and the embedding and reranker models are large.
+
 - API: http://localhost:8000/docs
-- UI: http://localhost:8501
+- UI: http://localhost:8501 (register an account in the sidebar, then start a new chat)
 - Demo bank API (fake KYC backend): http://localhost:8001/docs
 
 To try KYC, type `kyc` in the chat and pick a demo bank. Demo Savings Bank shows the chat-only form; Demo Farmers Co-op adds a document upload.
 
-Add documents to the knowledge base:
+**Add documents to the knowledge base.** The repo ships without documents. Use public farming PDFs, for example government crop guides. Either upload through the API:
 
 ```bash
 curl -X POST http://localhost:8000/ingest/documents \
   -F "files=@path/to/guide.pdf" -F "chunk_size=800" -F "chunk_overlap=100"
 ```
 
-**Without Docker:** start Qdrant, Redis and MongoDB, then:
+or put the files in `data/raw/` (git-ignored) and run the batch ingestion:
+
+```bash
+python -m app.services.ingest_service
+```
+
+PDFs in legacy Nepali fonts are OCR'd page by page, which takes about 3 seconds per page on a laptop CPU (19 pages took 62 s on an Apple M1).
+
+**Without Docker:** install Tesseract with Nepali language data (`brew install tesseract tesseract-lang` on macOS, `apt install tesseract-ocr tesseract-ocr-nep` on Debian/Ubuntu), start Qdrant, Redis and MongoDB, then:
 
 ```bash
 pip install -r requirements.txt
@@ -193,7 +205,7 @@ uvicorn app.main:app --reload
 streamlit run app_frontend.py
 ```
 
-Run the tests:
+Run the tests (they need a `.env`, but no running services or API keys):
 
 ```bash
 pytest
@@ -203,18 +215,23 @@ pytest
 
 ## Evaluation
 
-`app/evaluation/evaluation.py` runs the full RAG chain over a test set and scores it with **RAGAS** (faithfulness, answer relevancy, context precision), using a local Ollama model as the judge, so it costs nothing.
+`app/evaluation/evaluation.py` runs the full RAG chain over a test set and scores it with **RAGAS** (faithfulness, answer relevancy, context precision), using a local Ollama model (`gemma3:4b`) as the judge, so it costs nothing. `app/evaluation/testsets.py` generates synthetic questions from a source PDF.
 
-**[ADD: results table once the test set is larger, e.g. 30+ questions across Nepali, Roman Nepali and English.]**
+**Status:** the harness works end to end, but the current test set has only 2 synthetic questions, so no scores are published yet. The next step is a hand-checked set of 30+ questions split across Nepali, Roman Nepali and English, with a results table here.
 
 ## Limitations and next steps
 
-- The evaluation set is still small, so the numbers aren't meaningful yet.
-- Intent routing is regex-based: fast and transparent, but it misses paraphrases. A small fine-tuned classifier is the next step.
-- KYC session state is held in memory per process, so it should move to Redis to survive restarts and scale across workers.
-- The demo bank keeps submissions in memory and shares one demo token across users; a real integration needs per-user auth.
-- **[ADD: anything else you'd improve]**
+- **Evaluation:** the test set is too small for meaningful numbers (see above).
+- **Intent routing** is regex-based: fast and transparent, but it misses paraphrases. A small fine-tuned classifier is the next step.
+- **KYC sessions** are held in memory per process, so they should move to Redis to survive restarts and scale across workers.
+- **The demo bank** keeps submissions in memory and shares one demo token across users; a real integration needs per-user auth.
+- **Embedding model is fixed:** the Qdrant collection is created with 1024-dim vectors, so switching away from `BAAI/bge-m3` means changing the vector size and re-ingesting.
+- **Address matching:** provinces match in English or Nepali, but districts and municipalities are stored only in Nepali, so English names there depend on the LLM fallback. The address list also has 748 of Nepal's 753 local levels.
+- **OCR speed:** large legacy-font PDFs take minutes to ingest on a CPU; batching pages in parallel would help.
 
 ## What I learned
 
-**[ADD in your own words, for example: why retrieval quality mattered more than the LLM, what the PDF font problem taught you about data quality, and why an "I don't know → search the web" path beat prompt tweaks.]**
+- **Data quality comes before the model.** No embedding model or reranker can rescue chunks extracted from legacy-font PDFs; the text is simply garbage. The real fix was at the input: full-page OCR.
+- **Run the whole pipeline, not just the parts.** The font-conversion step was failing silently behind an `except ImportError: pass`. The unit tests never touched it; only a real end-to-end ingestion run exposed it. Now I look for silent fallbacks first when results look wrong.
+- **"I don't know" is a feature.** Vector search always returns something, so the system needs an explicit way to decide the context is too weak. The answerability gate and web fallback handle that in code instead of hoping a prompt prevents confident wrong answers, which matter a lot when the topic is fertilizer doses.
+- **Mixed-language users need mixed-language retrieval.** Rather than forcing every question into one language, the retriever searches with both an English and a Nepali query and lets one multilingual reranker rank the results together.

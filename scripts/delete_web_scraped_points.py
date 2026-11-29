@@ -1,4 +1,4 @@
-# tests/test_delete_qdrant.py
+"""Delete all web-scraped points from the Qdrant collection. Run: python scripts/delete_web_scraped_points.py"""
 from qdrant_client import QdrantClient
 from qdrant_client.models import Filter, FieldCondition, MatchValue, PayloadSchemaType
 import sys

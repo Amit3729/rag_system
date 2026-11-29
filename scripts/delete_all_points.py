@@ -1,4 +1,4 @@
-# utils/qdrant_utils.py  (or wherever you want to put helper functions)
+"""Delete ALL points from the Qdrant collection. Run: python scripts/delete_all_points.py"""
 
 from qdrant_client import QdrantClient
 from qdrant_client.models import Filter, FieldCondition, MatchAny, PayloadSchemaType
